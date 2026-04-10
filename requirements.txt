@@ -1,0 +1,11 @@
+# This file is deprecated - use uv and pyproject.toml instead
+# 
+# To install dependencies with uv:
+# uv sync
+#
+# Legacy pip install (not recommended):
+mcp>=1.0.0
+httpx>=0.25.0
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+pillow>=10.0.0  # for tests
