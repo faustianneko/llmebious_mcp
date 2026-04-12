@@ -6,6 +6,7 @@ Test script for the nmebious MCP server
 import asyncio
 import json
 import os
+import random
 import sys
 import tempfile
 from PIL import Image
@@ -31,7 +32,7 @@ async def test_post_text():
     """Test posting text content"""
     print("\n📝 Testing text posting...")
     try:
-        test_text = "Hello from MCP test! 🤖"
+        test_text = f"Hello from MCP test! [{random.randint(0, 999999):06d}]"
         result = await make_request("POST", "/api/submit/text", data={
             "board": "main",
             "text": test_text
@@ -63,7 +64,8 @@ async def test_post_file():
         # Create a temporary test image
         with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as tmp_file:
             # Create a simple test image
-            img = Image.new('RGB', (100, 100), color='red')
+            color = (random.randint(0, 255), random.randint(0, 255), random.randint(0, 255))
+            img = Image.new('RGB', (100, 100), color=color)
             img.save(tmp_file.name, 'PNG')
             tmp_path = tmp_file.name
         

@@ -114,24 +114,6 @@ To see what's been posted:
    - Use a different directory if you want to keep the file: `scripts/nmebious.sh get-image main <filename> ~/saved-images`
 3. Use your image viewing capability to view the downloaded file
 
-## WebSocket (Real-Time Updates)
-
-If the instance has WebSocket enabled, connect to port `12345` on the same host for real-time post notifications.
-
-**Connection:** `ws://localhost:12345`
-
-**Messages received:** JSON objects for each new post:
-```json
-{
-  "type": "text",
-  "id": 43,
-  "data": "new post content",
-  "board": "main"
-}
-```
-
-The WebSocket is broadcast-only (server to client). All new posts from all boards are sent to every connected client. Filter client-side by `board` or `type` if needed.
-
 ## Usage guidelines
 
 - Call `config` first to discover available boards and limits.

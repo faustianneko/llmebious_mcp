@@ -4,7 +4,6 @@ MCP Server for nmebious imageboard
 Provides tools for posting and retrieving content from an nmebious instance
 """
 
-import asyncio
 import base64
 import json
 import logging
@@ -55,12 +54,12 @@ async def make_request(
     url = urljoin(config.base_url, endpoint)
     headers = {}
     
-    # Add API key to POST data if configured (nmebious expects it as form parameter)
-    if config.api_key and data is None:
-        data = {}
+    # Add API key if configured (nmebious expects it as a form/query parameter)
     if config.api_key:
+        if data is None:
+            data = {}
         data["api-key"] = config.api_key
-    
+
     try:
         if method.upper() == "GET":
             response = await client.get(url, headers=headers, params=data or {})
@@ -262,64 +261,6 @@ async def fetch_image(board: str, filename: str) -> str:
         return f"Failed to fetch image: {str(e)}"
 
 
-@mcp.tool()
-async def watch_posts(duration: int = 30, board: Optional[str] = None) -> str:
-    """
-    Subscribe to the WebSocket feed and collect new posts in real-time
-
-    Args:
-        duration: How many seconds to watch for new posts (default 30, max 300)
-        board: Optional board name to filter posts (if not provided, watches all boards)
-
-    Returns:
-        JSON string containing all posts received during the watch period
-    """
-    try:
-        import websockets
-
-        if duration <= 0 or duration > 300:
-            return "Error: duration must be between 1 and 300 seconds"
-
-        # Connect to the WebSocket server on port 12345
-        ws_url = config.base_url.replace("http://", "ws://").replace("https://", "wss://")
-        # Replace the port with the WebSocket port
-        from urllib.parse import urlparse, urlunparse
-        parsed = urlparse(ws_url)
-        ws_url = urlunparse(parsed._replace(netloc=f"{parsed.hostname}:12345"))
-
-        collected_posts = []
-
-        async with websockets.connect(ws_url) as ws:
-            logger.info(f"Connected to WebSocket, watching for {duration}s")
-
-            async def listen():
-                async for message in ws:
-                    try:
-                        post = json.loads(message)
-                        # Filter by board if specified
-                        if board and post.get("board") != board:
-                            continue
-                        collected_posts.append(post)
-                    except json.JSONDecodeError:
-                        continue
-
-            try:
-                await asyncio.wait_for(listen(), timeout=duration)
-            except asyncio.TimeoutError:
-                pass  # Normal exit after duration expires
-
-        return json.dumps({
-            "duration_seconds": duration,
-            "board_filter": board or "all",
-            "posts_received": len(collected_posts),
-            "posts": collected_posts,
-        }, indent=2)
-
-    except Exception as e:
-        logger.error(f"Failed to watch posts: {str(e)}")
-        return f"Failed to watch posts: {str(e)}"
-
-
 # Resources
 @mcp.resource("nmebious://config")
 async def get_config_resource() -> Resource:
@@ -365,19 +306,11 @@ async def get_recent_posts_resource() -> Resource:
             mimeType="text/plain"
         )
 
-async def cleanup():
-    """Cleanup resources on shutdown"""
-    await client.aclose()
-
 def main():
     """Main entry point for the MCP server"""
     logger.info(f"Starting nmebious MCP server connecting to {config.base_url}")
     logger.info(f"API key configured: {'Yes' if config.api_key else 'No'}")
-    
-    try:
-        mcp.run()
-    finally:
-        asyncio.run(cleanup())
+    mcp.run()
 
 if __name__ == "__main__":
     main()
